@@ -1,6 +1,6 @@
 import { pool } from "./db";
 
-export function cretaeUser(
+export function createUser(
   name: string,
   email: string,
   password: string,
@@ -11,4 +11,15 @@ export function cretaeUser(
   const finalRole = role ?? "contestee";
 
   return pool.query(query, [name, email, password, finalRole]);
+}
+
+export function getUserByEmail(email: string) {
+  const query = `SELECT id, email, password, role FROM users WHERE email = ($1) LIMIT 1;`;
+
+  return pool.query<{
+    id: string;
+    email: string;
+    password: string;
+    role: string;
+  }>(query, [email]);
 }
