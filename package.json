@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
+    "test": "vitest",
     "dev": "ts-node main.ts",
     "start": ""
   },
@@ -23,6 +24,7 @@
     "@types/dotenv": "^6.1.1",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
-    "@types/pg": "^8.16.0"
+    "@types/pg": "^8.16.0",
+    "vitest": "^4.0.17"
   }
 }
