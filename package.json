@@ -4,7 +4,7 @@
   "main": "index.js",
   "scripts": {
     "test": "vitest",
-    "dev": "ts-node --files main.ts",
+    "dev": "ts-node --files src/main.ts",
     "start": ""
   },
   "keywords": [],
