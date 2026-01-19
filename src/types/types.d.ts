@@ -1,7 +1,7 @@
 type TestCase =
   | {
       id: string;
-      problem_id: string;
+      problemId: string;
       input: string;
       expectedOutput: string;
       isHidden: boolean;

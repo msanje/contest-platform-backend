@@ -6,7 +6,14 @@ export const submitSolutionToProblem = (
   code: string,
   language: string,
 ) => {
-  const query = `CREATE dsa_submissions (user_id, problem_id, code, language) VALUES ($1, $2) RETURNING *;`;
+  console.log("#########################");
+  console.log("userId: ", userId);
+  console.log("problemId: ", problemId);
+  console.log("code: ", code);
+  console.log("language: ", language);
+  console.log("#########################");
+
+  const query = `CREATE dsa_submissions (user_id, problem_id, code, language) VALUES ($1, $2, $3, $4) RETURNING *;`;
 
   return pool.query<{
     id: string;

@@ -34,8 +34,7 @@ problemsRouter.get("/:problemId", async (req, res) => {
 
   try {
     // VERIFY: There not just one test case. How to handle this scenario right
-    const result = await getTestCaseWithProblemId(problemId);
-    testCase = result.rows[0];
+    testCase = await getTestCaseWithProblemId(problemId);
 
     if (!testCase || testCase === undefined) {
       return res.status(404).json({
@@ -60,11 +59,10 @@ problemsRouter.get("/:problemId", async (req, res) => {
       error: "PROBLEM_NOT_FOUND",
     });
   }
-
   let problem: Problem;
 
   try {
-    const problem = await getDsaProblemsWithProblemId(problemId);
+    problem = await getDsaProblemsWithProblemId(problemId);
     // problem = result.rows[0];
 
     const successResponse = {
@@ -126,10 +124,9 @@ problemsRouter.post("/:problemId/submit", async (req, res) => {
   // NOTE: Getting test cases
   try {
     // WORKS: We get the test cases are array of objects
-    const result = await getTestCasesWithProblemId(problemId);
+    testCases = await getTestCasesWithProblemId(problemId);
     // NOTE: If problems exists Test Cases have to exist as well.
     // VERIFY: Check whether we are enforcing this in the problem creation
-    testCases = result.rows;
 
     if (!testCases) {
       return res.status(400).json({
@@ -182,9 +179,18 @@ problemsRouter.post("/:problemId/submit", async (req, res) => {
 
     let result;
 
+    // NEXT: How to make this work ?
     let passFail = { pass: 0, fail: 0 };
+    let testCasesPassed = 0;
+    let completed = 0;
+    let totalTestCases = testCases.length;
+    let time_limit_exceeded = false;
+    let runtime_error = false;
 
     testCases.map((testCase) => {
+      let stdout = "";
+      let stderr = "";
+
       const inputs = testCase?.input.split(",");
       const envs: Record<string, string> = {};
 
@@ -202,8 +208,6 @@ problemsRouter.post("/:problemId/submit", async (req, res) => {
         envs[key] = String(value);
       }
 
-      // NEXT: Append my own code to parse the env test cases input into
-      // their original form to run the give code with the inputs
       const bootstrap = `
         const ENV = {
           a: Number(process.env.a),
@@ -221,21 +225,92 @@ problemsRouter.post("/:problemId/submit", async (req, res) => {
       });
 
       child.stdout.on("data", (data) => {
-        // NEXT: The control isn't reaching here
-        console.log("hi from stdout");
-        console.log(data.toString().trim());
-        process.stdout.write(data);
-        result = data.toString().trim();
-        passFail.pass++;
+        stdout += data.toString();
       });
 
       child.stderr.on("data", (data) => {
-        // NOTE: The control reaches here but passFail still doesn't get incremented
-        console.log(data.toString().trim());
-        result = data.toString().trim();
-        passFail.fail++;
+        stderr += data.toString();
+      });
+
+      child.on("close", (code) => {
+        if (code !== 0) {
+          runtime_error = true;
+        } else {
+          const output = stdout.trim();
+          if (output === testCase?.expectedOutput) {
+            passFail.pass++;
+          } else {
+            passFail.fail++;
+          }
+        }
+
+        completed++;
+
+        if (completed === totalTestCases) {
+          finish();
+        }
       });
     });
+
+    async function finish() {
+      const problem = await getDsaProblemsWithProblemId(problemId);
+
+      // TODO:
+      const pointsEarned = Math.floor(
+        (testCasesPassed / totalTestCases) * problem.points,
+      );
+
+      if (passFail.pass === testCases.length) {
+        // All test cases passed
+        return res.status(201).json({
+          success: true,
+          data: {
+            status: "accepted",
+            pointsEarned: pointsEarned,
+            testCasesPassed: passFail.pass,
+            totalTestCases: testCases.length,
+          },
+          error: null,
+        });
+      } else if (passFail.pass > 0) {
+        return res.status(201).json({
+          success: true,
+          data: {
+            status: "wrong_answer",
+            pointsEarned: pointsEarned,
+            testCasesPassed: passFail.pass,
+            totalTestCases: testCases.length,
+          },
+          error: null,
+        });
+      }
+
+      if (runtime_error) {
+        return res.status(200).json({
+          success: true,
+          data: {
+            status: "runtime_error",
+            pointsEarned: pointsEarned,
+            testCasesPassed: passFail.pass,
+            totalTestCases: testCases.length,
+          },
+          error: null,
+        });
+      }
+
+      if (time_limit_exceeded) {
+        return res.status(200).json({
+          success: true,
+          data: {
+            status: "time_limit_exceeded",
+            pointsEarned: pointsEarned,
+            testCasesPassed: passFail.pass,
+            totalTestCases: testCases.length,
+          },
+          error: null,
+        });
+      }
+    }
   } catch (error) {
     return res.status(404).json({
       success: false,
@@ -243,35 +318,41 @@ problemsRouter.post("/:problemId/submit", async (req, res) => {
       error: "INVALID_REQUEST",
     });
   }
-
-  // TODO:
-  // const pointsEarned = Math.floor(
-  //   (testCasesPassed / totalTestCases) * problemPoints,
-  // );
-
-  // INCOMPLETE:
-  // NOTE: Submitting solution to a problem on to the DB
-  // TODO:
-  try {
-    const result = await submitSolutionToProblem(
-      userId,
-      problemId,
-      code,
-      language,
-    );
-    const dsaSubmission = result.rows[0];
-
-    const failedResponse = {
-      success: true,
-      data: {
-        status: "wrong_answer",
-        pointsEarned: 60,
-        testCasesPassed: 3,
-        totalTestCases: 5,
-      },
-      error: null,
-    };
-  } catch (error) {}
 });
+
+// INCOMPLETE: What's the right place for this to exist in ?
+// TODO:
+//     user_id UUID NOT NULL REFERENCES users(id),
+//     problem_id UUID NOT NULL REFERENCES dsa_problems(id),
+//     code TEXT NOT NULL,
+//     language VARCHAR(50),
+//     status VARCHAR(50),
+//     points_earned INT NOT NULL DEFAULT 0,
+//     test_cases_passed INT NOT NULL DEFAULT 0,
+//     total_test_cases INT NOT NULL DEFAULT 0,
+//     execution_time INT,
+//     submited_at TIMESTAMPTZ NOT NULL DEFAULT now()
+// these are what this takes so need to make this request after submission pass or fail
+// try {
+//   const result = await submitSolutionToProblem(
+//     userId,
+//     problemId,
+//     code,
+//     language,
+//   );
+//   const dsaSubmission = result.rows[0];
+//
+//   if (dsaSubmission) {
+//   }
+// } catch (error) {
+//   console.log("hi here");
+//   console.log("error: ", error);
+//
+//   return res.status(404).json({
+//     success: false,
+//     data: null,
+//     error: "INVALID_REQUEST",
+//   });
+// }
 
 export default problemsRouter;
