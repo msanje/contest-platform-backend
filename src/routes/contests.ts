@@ -330,7 +330,6 @@ contestRouter.post("/:contestId/dsa", async (req, res) => {
       });
     }
   } catch (error) {
-    console.log("two one");
     return res.status(400).json({
       success: false,
       data: null,
@@ -373,8 +372,6 @@ contestRouter.post("/:contestId/dsa", async (req, res) => {
       error: null,
     });
   } catch (error) {
-    console.log("two two");
-    console.log("error: ", error);
     return res.status(400).json({
       success: false,
       data: null,

@@ -5,15 +5,13 @@ export const submitSolutionToProblem = (
   problemId: string,
   code: string,
   language: string,
+  status: Status,
+  pointsEarned: number,
+  testCasesPassed: number,
+  totalTestCases: number,
+  executionTime: number,
 ) => {
-  console.log("#########################");
-  console.log("userId: ", userId);
-  console.log("problemId: ", problemId);
-  console.log("code: ", code);
-  console.log("language: ", language);
-  console.log("#########################");
-
-  const query = `CREATE dsa_submissions (user_id, problem_id, code, language) VALUES ($1, $2, $3, $4) RETURNING *;`;
+  const query = `INSERT INTO dsa_submissions (user_id, problem_id, code, language, status, points_earned, test_cases_passed, total_test_cases, execution_time) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *;`;
 
   return pool.query<{
     id: string;
@@ -26,5 +24,15 @@ export const submitSolutionToProblem = (
     testCasesPassed: number;
     totalTestCases: number;
     executionTime: number;
-  }>(query, [userId, problemId, code, language]);
+  }>(query, [
+    userId,
+    problemId,
+    code,
+    language,
+    status,
+    pointsEarned,
+    testCasesPassed,
+    totalTestCases,
+    executionTime,
+  ]);
 };

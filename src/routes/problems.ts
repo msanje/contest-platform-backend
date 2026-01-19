@@ -7,7 +7,7 @@ import {
 } from "../queries/test_cases";
 import { submitSolutionToProblem } from "../queries/dsa_submission";
 import { isContestActive } from "../queries/contests";
-import { spawn } from "child_process";
+import { exec, spawn } from "child_process";
 
 const problemsRouter = express.Router();
 
@@ -95,6 +95,7 @@ problemsRouter.get("/:problemId", async (req, res) => {
 // NO: 9 (Contestee Only)
 // Submit code solution for a DSA Problem
 problemsRouter.post("/:problemId/submit", async (req, res) => {
+  const startTime = Date.now();
   const { userId, role } = req.user;
   const body = req.body;
   const { code, language } = body;
@@ -118,7 +119,6 @@ problemsRouter.post("/:problemId/submit", async (req, res) => {
   }
 
   let contestId: string;
-
   let testCases: TestCase[];
 
   // NOTE: Getting test cases
@@ -177,15 +177,17 @@ problemsRouter.post("/:problemId/submit", async (req, res) => {
       });
     }
 
-    let result;
-
     // NEXT: How to make this work ?
     let passFail = { pass: 0, fail: 0 };
     let testCasesPassed = 0;
     let completed = 0;
     let totalTestCases = testCases.length;
-    let time_limit_exceeded = false;
     let runtime_error = false;
+    let status:
+      | "accepted"
+      | "wrong_answer"
+      | "time_limit_exceeded"
+      | "runtime_error";
 
     testCases.map((testCase) => {
       let stdout = "";
@@ -254,60 +256,71 @@ problemsRouter.post("/:problemId/submit", async (req, res) => {
 
     async function finish() {
       const problem = await getDsaProblemsWithProblemId(problemId);
+      const finishTime = Date.now();
+      const executionTime = startTime - finishTime;
+
+      let time_limit_exceeded = problem.timeLimit < executionTime;
 
       // TODO:
       const pointsEarned = Math.floor(
         (testCasesPassed / totalTestCases) * problem.points,
       );
 
-      if (passFail.pass === testCases.length) {
-        // All test cases passed
-        return res.status(201).json({
-          success: true,
-          data: {
-            status: "accepted",
-            pointsEarned: pointsEarned,
-            testCasesPassed: passFail.pass,
-            totalTestCases: testCases.length,
-          },
-          error: null,
-        });
-      } else if (passFail.pass > 0) {
-        return res.status(201).json({
-          success: true,
-          data: {
-            status: "wrong_answer",
-            pointsEarned: pointsEarned,
-            testCasesPassed: passFail.pass,
-            totalTestCases: testCases.length,
-          },
-          error: null,
-        });
-      }
+      // status =
+      //   passFail.pass === totalTestCases
+      //     ? "accepted"
+      //     : passFail.pass > 0
+      //       ? "wrong_answer"
+      //       : runtime_error
+      //         ? "runtime_error"
+      //         : time_limit_exceeded
+      //           ? "time_limit_exceeded"
+      //           : "";
 
-      if (runtime_error) {
-        return res.status(200).json({
-          success: true,
-          data: {
-            status: "runtime_error",
-            pointsEarned: pointsEarned,
-            testCasesPassed: passFail.pass,
-            totalTestCases: testCases.length,
-          },
-          error: null,
-        });
-      }
+      status =
+        passFail.pass === totalTestCases
+          ? "accepted"
+          : passFail.pass > 0
+            ? "wrong_answer"
+            : runtime_error
+              ? "runtime_error"
+              : "time_limit_exceeded";
 
-      if (time_limit_exceeded) {
-        return res.status(200).json({
+      // Q: Where should I be doing this ?
+
+      try {
+        const result = await submitSolutionToProblem(
+          userId,
+          problemId,
+          code,
+          language,
+          status,
+          pointsEarned,
+          testCasesPassed,
+          totalTestCases,
+          executionTime,
+        );
+        const dsaSubmission = result.rows[0];
+
+        const successRespnse = {
           success: true,
           data: {
-            status: "time_limit_exceeded",
+            status: status,
             pointsEarned: pointsEarned,
             testCasesPassed: passFail.pass,
             totalTestCases: testCases.length,
           },
           error: null,
+        };
+
+        if (dsaSubmission) {
+          return res.status(201).json(successRespnse);
+        }
+      } catch (error) {
+        return res.status(404).json({
+          success: false,
+          data: null,
+          error: "INVALID_REQUEST",
         });
       }
     }
@@ -319,40 +332,5 @@ problemsRouter.post("/:problemId/submit", async (req, res) => {
     });
   }
 });
-
-// INCOMPLETE: What's the right place for this to exist in ?
-// TODO:
-//     user_id UUID NOT NULL REFERENCES users(id),
-//     problem_id UUID NOT NULL REFERENCES dsa_problems(id),
-//     code TEXT NOT NULL,
-//     language VARCHAR(50),
-//     status VARCHAR(50),
-//     points_earned INT NOT NULL DEFAULT 0,
-//     test_cases_passed INT NOT NULL DEFAULT 0,
-//     total_test_cases INT NOT NULL DEFAULT 0,
-//     execution_time INT,
-//     submited_at TIMESTAMPTZ NOT NULL DEFAULT now()
-// these are what this takes so need to make this request after submission pass or fail
-// try {
-//   const result = await submitSolutionToProblem(
-//     userId,
-//     problemId,
-//     code,
-//     language,
-//   );
-//   const dsaSubmission = result.rows[0];
-//
-//   if (dsaSubmission) {
-//   }
-// } catch (error) {
-//   console.log("hi here");
-//   console.log("error: ", error);
-//
-//   return res.status(404).json({
-//     success: false,
-//     data: null,
-//     error: "INVALID_REQUEST",
-//   });
-// }
 
 export default problemsRouter;

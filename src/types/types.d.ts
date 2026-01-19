@@ -1,3 +1,9 @@
+type Status =
+  | "accepted"
+  | "wrong_answer"
+  | "time_limit_exceeded"
+  | "runtime_error";
+
 type TestCase =
   | {
       id: string;
