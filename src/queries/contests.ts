@@ -49,6 +49,10 @@ export async function getContestByContestId(contestId: string) {
 
   const result = await pool.query(query, [contestId]);
 
+  if (!result.rows[0]) {
+    return null;
+  }
+
   const final_result = result.rows[0];
 
   return {
@@ -78,6 +82,11 @@ export function updateContestByContestId(contestId: string) {
 // VERIFY : Whether this works
 export async function isContestActive(contestId: string) {
   const contest = await getContestByContestId(contestId);
+
+  if (!contest) {
+    return null;
+  }
+
   const now_epoch = new Date().getTime();
   const end_epoch = new Date(contest.endTime).getTime();
 

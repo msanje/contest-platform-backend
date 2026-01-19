@@ -10,8 +10,12 @@ import {
   createMcqSubmission,
   getMcqQuestionsWithContestId,
   getMcqSubmission,
+  getMcqSubmissions,
 } from "../queries/mcqs";
-import { createDSAProblems } from "../queries/dsaProblems";
+import {
+  createDSAProblems,
+  getDsaProblemsWithContestId,
+} from "../queries/dsaProblems";
 import { createTestCase } from "../queries/test_cases";
 
 const contestRouter = express.Router();
@@ -92,18 +96,6 @@ contestRouter.post("/:contestId/mcq", async (req, res) => {
   const body = req.body;
   const { questionText, options, correctOptionIndex, points } = body;
 
-  console.log(
-    "body: ",
-    "questionText: ",
-    questionText,
-    "options: ",
-    options,
-    "correctIndex: ",
-    correctOptionIndex,
-    "points: ",
-    points,
-  );
-
   if (!userId) {
     return res.status(401).json({
       success: false,
@@ -154,8 +146,6 @@ contestRouter.post("/:contestId/mcq", async (req, res) => {
       error: null,
     });
   } catch (error) {
-    console.log("error: ", error);
-
     return res.status(400).json({
       success: false,
       data: null,
@@ -166,7 +156,6 @@ contestRouter.post("/:contestId/mcq", async (req, res) => {
 
 // NO: 6
 // Submit answer for an MCQ question
-// ATHERE:
 contestRouter.post("/:contestId/mcq/:questionId/submit", async (req, res) => {
   const { userId, role } = req.user;
   const body = req.body;
@@ -189,9 +178,9 @@ contestRouter.post("/:contestId/mcq/:questionId/submit", async (req, res) => {
     });
   }
 
-  let contest: Contest;
+  let contest: Contest | null;
 
-  let mcq_question: McqQuestion;
+  let mcq_question: McqQuestion | null;
 
   const now = new Date().toISOString();
 
@@ -206,8 +195,6 @@ contestRouter.post("/:contestId/mcq/:questionId/submit", async (req, res) => {
       });
     }
   } catch (error) {
-    console.log("error:", error);
-
     return res.status(400).json({
       success: false,
       data: null,
@@ -262,8 +249,6 @@ contestRouter.post("/:contestId/mcq/:questionId/submit", async (req, res) => {
       }
     }
   } catch (error) {
-    console.log("error: ", error);
-
     return res.status(400).json({
       success: false,
       data: null,
@@ -307,7 +292,7 @@ contestRouter.post("/:contestId/dsa", async (req, res) => {
     });
   }
 
-  let contest: Contest;
+  let contest: Contest | null;
 
   // NOTE: Get Contest
   try {
@@ -387,7 +372,24 @@ contestRouter.get("/:contestId/leaderboard", async (req, res) => {
 
   let mcqPoints = 0;
 
+  // TODO:
+  // - [x] Sum all MCQ Points earned by the user
   try {
+    const mcq_submissions = await getMcqSubmissions(userId);
+
+    if (!mcq_submissions) {
+      return;
+    }
+
+    mcq_submissions.map((submission) => {
+      mcqPoints += submission.pointsEarned;
+    });
+
+    // TODO:
+    // - [ ] For each DSA Problem, take the *maximum* points earned across all submissions
+    // VERIFY: We are assuming that the user can make more then one submission for the same dsa problem
+    // Is that possible with our submission route handler right now
+    const dsa_problems = await getDsaProblemsWithContestId(contestId);
   } catch (error) {}
 
   try {

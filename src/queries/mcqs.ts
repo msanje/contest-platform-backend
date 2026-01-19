@@ -23,6 +23,11 @@ export async function getMcqQuestionsWithContestId(contestId: string) {
 
   const result = await pool.query(query, [contestId]);
 
+  if (!result.rows[0]) {
+    return null;
+  }
+
+  // TODO: Add types
   const row = result.rows[0];
 
   return {
@@ -56,12 +61,11 @@ export async function getMcqSubmission(userId: string, questionId: string) {
   const query = `SELECT id, user_id, question_id, is_correct, points_earned, submited_at from mcq_submissions WHERE user_id = ($1) AND question_id = $2 LIMIT 1;`;
 
   const result = await pool.query(query, [userId, questionId]);
-
-  const row = result.rows[0];
-
-  if (row === undefined) {
+  if (!result.rows[0]) {
     return null;
   }
+
+  const row = result.rows[0];
 
   return {
     id: row.id,
@@ -71,4 +75,24 @@ export async function getMcqSubmission(userId: string, questionId: string) {
     pointsEarned: row.points_earned,
     submittedAt: row.submited_at,
   };
+}
+
+// Q: What's the best way to get all the mcq submissions
+export async function getMcqSubmissions(userId: string) {
+  const query = `SELECT id, user_id, question_id, is_correct, points_earned, submited_at from mcq_submissions WHERE user_id = ($1);`;
+
+  const result = await pool.query(query, [userId]);
+
+  if (!result.rows[0]) {
+    return null;
+  }
+
+  return result.rows.map((row) => ({
+    id: row.id,
+    userId: row.user_id,
+    questionId: row.question_id,
+    isCorrect: row.is_correct,
+    pointsEarned: row.points_earned,
+    submittedAt: row.submited_at,
+  }));
 }

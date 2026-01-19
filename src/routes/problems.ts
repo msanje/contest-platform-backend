@@ -28,7 +28,7 @@ problemsRouter.get("/:problemId", async (req, res) => {
     });
   }
 
-  let testCase: TestCase;
+  let testCase: TestCase | null;
 
   const visibleTestCases: TestCases[] = [];
 
@@ -59,7 +59,7 @@ problemsRouter.get("/:problemId", async (req, res) => {
       error: "PROBLEM_NOT_FOUND",
     });
   }
-  let problem: Problem;
+  let problem: Problem | null;
 
   try {
     problem = await getDsaProblemsWithProblemId(problemId);
@@ -119,7 +119,7 @@ problemsRouter.post("/:problemId/submit", async (req, res) => {
   }
 
   let contestId: string;
-  let testCases: TestCase[];
+  let testCases: TestCase[] | null;
 
   // NOTE: Getting test cases
   try {
@@ -167,6 +167,8 @@ problemsRouter.post("/:problemId/submit", async (req, res) => {
   // NOTE: Verifying contest is active and then running code
   // TODO:
   try {
+    // VERIFY: whether contestId exists or not
+
     const contestActive = await isContestActive(contestId);
 
     if (!contestActive) {
@@ -259,6 +261,11 @@ problemsRouter.post("/:problemId/submit", async (req, res) => {
       const finishTime = Date.now();
       const executionTime = startTime - finishTime;
 
+      if (!problem) {
+        return;
+      }
+
+      // TODO:
       let time_limit_exceeded = problem.timeLimit < executionTime;
 
       // TODO:
@@ -287,6 +294,10 @@ problemsRouter.post("/:problemId/submit", async (req, res) => {
               : "time_limit_exceeded";
 
       // Q: Where should I be doing this ?
+
+      if (testCases === null) {
+        return;
+      }
 
       try {
         const result = await submitSolutionToProblem(

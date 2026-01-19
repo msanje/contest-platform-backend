@@ -22,7 +22,7 @@ export function createDSAProblems(
   ]);
 }
 
-export function getDsaProblemsWithContestId(contestId: string) {
+export function getDsaProblemWithContestId(contestId: string) {
   const query = `SELECT id, contest_id, title, description, tags, points, time_limit FROM users WHERE contest_id = ($1) LIMIT 1;`;
 
   return pool.query<{
@@ -37,10 +37,35 @@ export function getDsaProblemsWithContestId(contestId: string) {
   }>(query, [contestId]);
 }
 
+export async function getDsaProblemsWithContestId(contestId: string) {
+  const query = `SELECT id, contest_id, title, description, tags, points, time_limit FROM dsa_problems WHERE contest_id = ($1);`;
+
+  const result = await pool.query(query, [contestId]);
+
+  if (!result.rows[0]) {
+    return null;
+  }
+
+  return result.rows.map((row) => ({
+    id: row.id,
+    contestId: row.contest_id,
+    title: row.title,
+    description: row.description,
+    tags: row.tags,
+    points: row.points,
+    timeLimit: row.time_limit,
+    memoryLimit: row.memory_limit,
+  }));
+}
+
 export async function getDsaProblemsWithProblemId(problemId: string) {
   const query = `SELECT id, contest_id, title, description, tags, points, time_limit, memory_limit FROM dsa_problems WHERE id = ($1) LIMIT 1;`;
 
   const result = await pool.query(query, [problemId]);
+
+  if (!result.rows[0]) {
+    return null;
+  }
 
   const final_result = result.rows[0];
 
