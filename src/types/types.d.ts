@@ -54,3 +54,14 @@ type Contest =
       endTime: string;
     }
   | undefined;
+
+type McqQuestion =
+  | {
+      id: string;
+      contestId: string;
+      questionText: string;
+      options: Record<string, string>;
+      correctOptionIndex: number;
+      points: number;
+    }
+  | undefined;

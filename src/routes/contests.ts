@@ -7,8 +7,9 @@ import {
 import { middleware } from "../middleware/auth";
 import {
   createMcqQuestions,
+  createMcqSubmission,
   getMcqQuestionsWithContestId,
-  updateMcqQuestionsWithContestId,
+  getMcqSubmission,
 } from "../queries/mcqs";
 import { createDSAProblems } from "../queries/dsaProblems";
 import { createTestCase } from "../queries/test_cases";
@@ -89,7 +90,19 @@ contestRouter.get("/:contestId", async (req, res) => {
 contestRouter.post("/:contestId/mcq", async (req, res) => {
   const { userId, role } = req.user;
   const body = req.body;
-  const { questionText, options, correctIndex, points } = body;
+  const { questionText, options, correctOptionIndex, points } = body;
+
+  console.log(
+    "body: ",
+    "questionText: ",
+    questionText,
+    "options: ",
+    options,
+    "correctIndex: ",
+    correctOptionIndex,
+    "points: ",
+    points,
+  );
 
   if (!userId) {
     return res.status(401).json({
@@ -107,16 +120,7 @@ contestRouter.post("/:contestId/mcq", async (req, res) => {
     });
   }
 
-  let contest:
-    | {
-        id: string;
-        title: string;
-        description: string;
-        creatorId: string;
-        startTime: string;
-        endTime: string;
-      }
-    | undefined = undefined;
+  let contest: Contest;
 
   try {
     // TODO: get contest
@@ -136,7 +140,7 @@ contestRouter.post("/:contestId/mcq", async (req, res) => {
       contest?.id!,
       questionText,
       options,
-      correctIndex,
+      correctOptionIndex,
       points,
     );
     const mcq = result.rows[0];
@@ -150,6 +154,8 @@ contestRouter.post("/:contestId/mcq", async (req, res) => {
       error: null,
     });
   } catch (error) {
+    console.log("error: ", error);
+
     return res.status(400).json({
       success: false,
       data: null,
@@ -160,24 +166,18 @@ contestRouter.post("/:contestId/mcq", async (req, res) => {
 
 // NO: 6
 // Submit answer for an MCQ question
-contestRouter.post("/:contestId/mcq/questionId/submit", async (req, res) => {
+// ATHERE:
+// - [x] UNAUTHORIZED
+// - [x] FORBIDDEN
+// - [ ] ALREADY_SUBMITTED
+// - [x] CONTEST_NOT_ACTIVE
+// - [ ] INVALID_REQUEST
+// - [ ] QUESTION_NOT_FOUND
+contestRouter.post("/:contestId/mcq/:questionId/submit", async (req, res) => {
   const { userId, role } = req.user;
   const body = req.body;
   const { selectedOptionIndex } = body;
-  const { contestId } = req.params;
-
-  // NOTE:
-  // We have the answer as correct option index
-  // userId of the contestee
-  // role as contestee
-
-  // Q: What do we want to be able to submit an answer to an mcq question
-  // right now it only needs the correct_option_index to be set.
-  // We can get the mcq_question with the contestId
-  // But we don't have access to the contest id
-  // How to get the contest id ?
-  // That is the QUESTION
-  // We get the contestId from the params
+  const { contestId, questionId } = req.params;
 
   if (!userId) {
     return res.status(401).json({
@@ -195,27 +195,9 @@ contestRouter.post("/:contestId/mcq/questionId/submit", async (req, res) => {
     });
   }
 
-  let contest:
-    | {
-        id: string;
-        title: string;
-        description: string;
-        creatorId: string;
-        startTime: string;
-        endTime: string;
-      }
-    | undefined = undefined;
+  let contest: Contest;
 
-  let mcq_question:
-    | {
-        id: string;
-        contestId: string;
-        questionText: string;
-        options: Record<string, string>;
-        correctOptionIndex: number;
-        points: number;
-      }
-    | undefined = undefined;
+  let mcq_question: McqQuestion;
 
   const now = new Date().toISOString();
 
@@ -241,34 +223,38 @@ contestRouter.post("/:contestId/mcq/questionId/submit", async (req, res) => {
     const result = await getMcqQuestionsWithContestId(contestId);
     mcq_question = result.rows[0];
 
-    if (mcq_question?.correctOptionIndex !== null) {
+    const submission = await getMcqSubmission(userId, questionId);
+
+    let isCorrect = false;
+    let pointsEarned = 0;
+
+    if (mcq_question?.correctOptionIndex === selectedOptionIndex) {
+      isCorrect = true;
+      pointsEarned += mcq_question?.points!;
+    }
+
+    if (submission) {
       return res.status(400).json({
         success: false,
         data: null,
         error: "ALREADY_SUBMITTED",
       });
     } else {
-      const result = await updateMcqQuestionsWithContestId(
-        contestId,
-        selectedOptionIndex,
+      const result = await createMcqSubmission(
+        userId,
+        questionId,
+        isCorrect,
+        pointsEarned,
       );
 
-      const updatedMcqQuestion = result.rows[0];
-
-      if (updatedMcqQuestion) {
-        return res.status(200).json({
+      if (result) {
+        return res.status(201).json({
           success: true,
           data: {
-            isCorrect: true,
-            pointsEarned: 1,
+            isCorrect: isCorrect,
+            pointsEarned: pointsEarned,
           },
           error: null,
-        });
-      } else {
-        return res.status(400).json({
-          success: false,
-          data: null,
-          error: "INVALID_REQUEST",
         });
       }
     }
@@ -393,6 +379,11 @@ contestRouter.get("/:contestId/leaderboard", async (req, res) => {
       error: "UNAUTHORIZED",
     });
   }
+
+  let mcqPoints = 0;
+
+  try {
+  } catch (error) {}
 
   try {
     // VERIFY: Do we want this

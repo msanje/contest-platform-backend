@@ -12,7 +12,7 @@ export function createMcqQuestions(
   return pool.query(query, [
     contestId,
     questionText,
-    options,
+    JSON.stringify(options),
     correctOptionIndex,
     points,
   ]);
@@ -31,18 +31,40 @@ export function getMcqQuestionsWithContestId(contestId: string) {
   }>(query, [contestId]);
 }
 
-export function updateMcqQuestionsWithContestId(
-  contestId: string,
-  correctOptionIndex: number,
+export function createMcqSubmission(
+  userId: string,
+  questionId: string,
+  isCorrect: boolean,
+  pointsEarned: number,
 ) {
-  const query = `UPDATE mcq_questions SET correct_option_index = $2 WHERE contest_id = ($1) LIMIT 1;`;
+  const query = `INSERT INTO mcq_submissions (user_id, question_id, is_correct, points_earned) VALUES ($1, $2, $3, $4) RETURNING *;`;
 
   return pool.query<{
     id: string;
-    contestId: string;
-    questionText: string;
-    options: Record<string, string>;
-    correctOptionIndex: number;
-    points: number;
-  }>(query, [contestId, correctOptionIndex]);
+    userId: string;
+    questionId: string;
+    isCorrect: Record<string, string>;
+    pointsEarned: number;
+  }>(query, [userId, questionId, isCorrect, pointsEarned]);
+}
+
+export async function getMcqSubmission(userId: string, questionId: string) {
+  const query = `SELECT id, user_id, question_id, is_correct, points_earned, submited_at from mcq_submissions WHERE user_id = ($1) AND question_id = $2 LIMIT 1;`;
+
+  const result = await pool.query(query, [userId, questionId]);
+
+  const row = result.rows[0];
+
+  if (row === undefined) {
+    return null;
+  }
+
+  return {
+    id: row.id,
+    userId: row.user_id,
+    questionId: row.question_id,
+    isCorrect: row.is_correct,
+    pointsEarned: row.points_earned,
+    submittedAt: row.submited_at,
+  };
 }
