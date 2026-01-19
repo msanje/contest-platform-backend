@@ -1,0 +1,50 @@
+type TestCase =
+  | {
+      id: string;
+      problem_id: string;
+      input: string;
+      expectedOutput: string;
+      isHidden: boolean;
+    }
+  | undefined;
+
+type TestCases = {
+  input: string;
+  expectedOutput: string;
+};
+
+type Problem =
+  | {
+      id: string;
+      contestId: string;
+      title: string;
+      description: string;
+      tags: Record<string, string>;
+      points: number;
+      timeLimit: number;
+      memoryLimit: number;
+    }
+  | undefined;
+
+type DsaProblem =
+  | {
+      id: string;
+      contestId: string;
+      title: string;
+      description: string;
+      tags: Record<string, string>;
+      points: number;
+      timeLimit: number;
+    }
+  | undefined;
+
+type Contest =
+  | {
+      id: string;
+      title: string;
+      description: string;
+      creatorId: string;
+      startTime: string;
+      endTime: string;
+    }
+  | undefined;

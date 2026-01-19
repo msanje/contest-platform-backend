@@ -8,6 +8,7 @@ const secret = process.env.SECRET;
 
 const authRouter = express.Router();
 
+// NO: 1
 authRouter.post("/signup", async (req, res) => {
   const body = req.body;
   const { name, email, password, role } = body;
@@ -47,6 +48,7 @@ authRouter.post("/signup", async (req, res) => {
   }
 });
 
+// NO: 2
 authRouter.post("/login", async (req, res) => {
   const body = req.body;
   const { email, password } = body;

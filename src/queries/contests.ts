@@ -43,3 +43,51 @@ export function getContestByCreatorId(creatorId: string) {
     endTime: string;
   }>(query, [creatorId]);
 }
+
+export async function getContestByContestId(contestId: string) {
+  const query = `SELECT id, title, description, creator_id, start_time, end_time FROM contests WHERE id = ($1) LIMIT 1;`;
+
+  const result = await pool.query(query, [contestId]);
+
+  const final_result = result.rows[0];
+
+  return {
+    id: final_result.id,
+    title: final_result.title,
+    description: final_result.description,
+    creatorId: final_result.creator_id,
+    startTime: final_result.start_time,
+    endTime: final_result.end_time,
+  };
+}
+
+// TODO:
+export function updateContestByContestId(contestId: string) {
+  // const query = `UPDATE contests SET correct_option_index = $2 WHERE contest_id = ($1) LIMIT 1;`;
+  //
+  // return pool.query<{
+  //   id: string;
+  //   contestId: string;
+  //   questionText: string;
+  //   options: Record<string, string>;
+  //   correctOptionIndex: number;
+  //   points: number;
+  // }>(query, [contestId, correctOptionIndex]);
+}
+
+// VERIFY : Whether this works
+export async function isContestActive(contestId: string) {
+  const contest = await getContestByContestId(contestId);
+  const now_epoch = new Date().getTime();
+  const end_epoch = new Date(contest.endTime).getTime();
+
+  if (!contest) {
+    return false;
+  }
+
+  if (now_epoch > end_epoch) {
+    return false;
+  } else {
+    return true;
+  }
+}
