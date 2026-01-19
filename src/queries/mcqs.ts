@@ -18,17 +18,21 @@ export function createMcqQuestions(
   ]);
 }
 
-export function getMcqQuestionsWithContestId(contestId: string) {
+export async function getMcqQuestionsWithContestId(contestId: string) {
   const query = `SELECT id, contest_id, question_text, options, correct_option_index, points from mcq_questions WHERE contest_id = ($1) LIMIT 1;`;
 
-  return pool.query<{
-    id: string;
-    contestId: string;
-    questionText: string;
-    options: Record<string, string>;
-    correctOptionIndex: number;
-    points: number;
-  }>(query, [contestId]);
+  const result = await pool.query(query, [contestId]);
+
+  const row = result.rows[0];
+
+  return {
+    id: row.id,
+    contestId: row?.contest_id,
+    questionText: row?.question_text,
+    options: row?.options,
+    correctOptionIndex: row?.correct_option_index,
+    points: row?.points,
+  };
 }
 
 export function createMcqSubmission(

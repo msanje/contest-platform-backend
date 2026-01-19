@@ -216,8 +216,7 @@ contestRouter.post("/:contestId/mcq/:questionId/submit", async (req, res) => {
   }
 
   try {
-    const result = await getMcqQuestionsWithContestId(contestId);
-    mcq_question = result.rows[0];
+    mcq_question = await getMcqQuestionsWithContestId(contestId);
 
     if (!mcq_question) {
       return res.status(400).json({
