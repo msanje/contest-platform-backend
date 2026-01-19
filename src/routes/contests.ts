@@ -167,12 +167,6 @@ contestRouter.post("/:contestId/mcq", async (req, res) => {
 // NO: 6
 // Submit answer for an MCQ question
 // ATHERE:
-// - [x] UNAUTHORIZED
-// - [x] FORBIDDEN
-// - [ ] ALREADY_SUBMITTED
-// - [x] CONTEST_NOT_ACTIVE
-// - [ ] INVALID_REQUEST
-// - [ ] QUESTION_NOT_FOUND
 contestRouter.post("/:contestId/mcq/:questionId/submit", async (req, res) => {
   const { userId, role } = req.user;
   const body = req.body;
@@ -212,6 +206,8 @@ contestRouter.post("/:contestId/mcq/:questionId/submit", async (req, res) => {
       });
     }
   } catch (error) {
+    console.log("error:", error);
+
     return res.status(400).json({
       success: false,
       data: null,
@@ -222,6 +218,14 @@ contestRouter.post("/:contestId/mcq/:questionId/submit", async (req, res) => {
   try {
     const result = await getMcqQuestionsWithContestId(contestId);
     mcq_question = result.rows[0];
+
+    if (!mcq_question) {
+      return res.status(400).json({
+        success: false,
+        data: null,
+        error: "QUESTION_NOT_FOUND",
+      });
+    }
 
     const submission = await getMcqSubmission(userId, questionId);
 
@@ -259,6 +263,8 @@ contestRouter.post("/:contestId/mcq/:questionId/submit", async (req, res) => {
       }
     }
   } catch (error) {
+    console.log("error: ", error);
+
     return res.status(400).json({
       success: false,
       data: null,
