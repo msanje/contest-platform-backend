@@ -19,15 +19,33 @@ export function createMcqQuestions(
 }
 
 export async function getMcqQuestionsWithContestId(contestId: string) {
-  const query = `SELECT id, contest_id, question_text, options, correct_option_index, points from mcq_questions WHERE contest_id = ($1) LIMIT 1;`;
+  const query = `SELECT id, contest_id, question_text, options, correct_option_index, points from mcq_questions WHERE contest_id = ($1);`;
 
   const result = await pool.query(query, [contestId]);
+
+  if (!result.rows) {
+    return null;
+  }
+
+  return result.rows.map((row) => ({
+    id: row.id,
+    contestId: row.contest_id,
+    questionText: row?.question_text,
+    options: row?.options,
+    correctOptionIndex: row?.correct_option_index,
+    points: row?.points,
+  }));
+}
+
+export async function getMcqQuestionWithQuestionId(questionId: string) {
+  const query = `SELECT id, contest_id, question_text, options, correct_option_index, points from mcq_questions WHERE id = ($1);`;
+
+  const result = await pool.query(query, [questionId]);
 
   if (!result.rows[0]) {
     return null;
   }
 
-  // TODO: Add types
   const row = result.rows[0];
 
   return {

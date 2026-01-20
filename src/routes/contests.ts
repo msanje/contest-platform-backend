@@ -9,17 +9,16 @@ import {
   createMcqQuestions,
   createMcqSubmission,
   getMcqQuestionsWithContestId,
+  getMcqQuestionWithQuestionId,
   getMcqSubmission,
-  getMcqSubmissions,
 } from "../queries/mcqs";
 import {
   createDSAProblems,
   getDsaProblemsWithContestId,
 } from "../queries/dsaProblems";
 import { createTestCase } from "../queries/test_cases";
-import { getDsaSubmissionsWithUserId } from "../queries/dsa_submission";
-import { getUserByEmail, getUsers } from "../queries/user";
-import { getRank, getTotalPoints } from "../helpers/utils";
+import { getUsers } from "../queries/user";
+import { getTotalPoints } from "../helpers/utils";
 
 const contestRouter = express.Router();
 
@@ -83,13 +82,72 @@ contestRouter.post("/", async (req, res) => {
 // Get contest details with all MCQs and DSA problems
 contestRouter.get("/:contestId", async (req, res) => {
   const { userId, role } = req.user;
+  const { contestId } = req.params;
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      data: null,
+      error: "UNAUTHORIZED",
+    });
+  }
 
   try {
-    const result = await getContestByCreatorId(userId);
-    const contest = result.rows[0];
+    const contest = await getContestByContestId(contestId);
 
-    return res.status(200).json({});
-  } catch (error) {}
+    if (!contest) {
+      return res.status(404).json({
+        success: false,
+        data: null,
+        error: "CONTEST_NOT_FOUND",
+      });
+    }
+
+    const mcqs = await getMcqQuestionsWithContestId(contest?.id);
+    const dsaProblems = await getDsaProblemsWithContestId(contest.id);
+
+    if (role === "creator") {
+      return res.status(200).json({
+        success: true,
+        data: {
+          id: contest.id,
+          title: contest.title,
+          description: contest.description,
+          startTime: contest.startTime,
+          endTime: contest.endTime,
+          creatorId: contest.creatorId,
+          mcqs,
+          dsaProblems,
+        },
+        error: null,
+      });
+    }
+
+    const contesteeMcqs = mcqs?.map(({ correctOptionIndex, ...rest }) => rest);
+
+    if (role === "contestee") {
+      return res.status(200).json({
+        success: true,
+        data: {
+          id: contest.id,
+          title: contest.title,
+          description: contest.description,
+          startTime: contest.startTime,
+          endTime: contest.endTime,
+          creatorId: contest.creatorId,
+          mcqs: contesteeMcqs,
+          dsaProblems,
+        },
+        error: null,
+      });
+    }
+  } catch (error) {
+    return res.status(404).json({
+      success: false,
+      data: null,
+      error: "CONTEST_NOT_FOUND",
+    });
+  }
 });
 
 // NO: 5
@@ -206,7 +264,7 @@ contestRouter.post("/:contestId/mcq/:questionId/submit", async (req, res) => {
   }
 
   try {
-    mcq_question = await getMcqQuestionsWithContestId(contestId);
+    mcq_question = await getMcqQuestionWithQuestionId(questionId);
 
     if (!mcq_question) {
       return res.status(400).json({
