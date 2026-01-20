@@ -65,3 +65,18 @@ type McqQuestion =
       points: number;
     }
   | undefined;
+
+type User = {
+  id: string;
+  name: string;
+  role: string;
+};
+
+type Data = {
+  userId: string;
+  name: string;
+  totalPoints: number | null;
+  rank: number | null;
+};
+
+type Arr = Omit<Data, "rank">;

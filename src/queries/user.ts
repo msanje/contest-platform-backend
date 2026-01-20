@@ -23,3 +23,10 @@ export function getUserByEmail(email: string) {
     role: string;
   }>(query, [email]);
 }
+
+export async function getUsers() {
+  const query = `SELECT id, name, role FROM users;`;
+  const result = await pool.query<User>(query);
+
+  return result.rows;
+}

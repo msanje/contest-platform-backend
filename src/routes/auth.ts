@@ -3,7 +3,7 @@ import { createUser, getUserByEmail } from "../queries/user";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
-const saltRounds = 10;
+const salt = 10;
 const secret = process.env.SECRET;
 
 const authRouter = express.Router();
@@ -13,10 +13,7 @@ authRouter.post("/signup", async (req, res) => {
   const body = req.body;
   const { name, email, password, role } = body;
 
-  const hash_password = bcrypt.hashSync(
-    password,
-    bcrypt.genSaltSync(saltRounds),
-  );
+  const hash_password = bcrypt.hashSync(password, bcrypt.genSaltSync(salt));
 
   try {
     const result = await createUser(name, email, hash_password, role);

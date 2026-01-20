@@ -261,6 +261,9 @@ problemsRouter.post("/:problemId/submit", async (req, res) => {
       const finishTime = Date.now();
       const executionTime = startTime - finishTime;
 
+      // VERIFY: Is this the best place to do this ?
+      testCasesPassed = passFail.pass;
+
       if (!problem) {
         return;
       }
@@ -272,17 +275,6 @@ problemsRouter.post("/:problemId/submit", async (req, res) => {
       const pointsEarned = Math.floor(
         (testCasesPassed / totalTestCases) * problem.points,
       );
-
-      // status =
-      //   passFail.pass === totalTestCases
-      //     ? "accepted"
-      //     : passFail.pass > 0
-      //       ? "wrong_answer"
-      //       : runtime_error
-      //         ? "runtime_error"
-      //         : time_limit_exceeded
-      //           ? "time_limit_exceeded"
-      //           : "";
 
       status =
         passFail.pass === totalTestCases

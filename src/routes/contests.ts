@@ -17,6 +17,9 @@ import {
   getDsaProblemsWithContestId,
 } from "../queries/dsaProblems";
 import { createTestCase } from "../queries/test_cases";
+import { getDsaSubmissionsWithUserId } from "../queries/dsa_submission";
+import { getUserByEmail, getUsers } from "../queries/user";
+import { getRank, getTotalPoints } from "../helpers/utils";
 
 const contestRouter = express.Router();
 
@@ -315,8 +318,6 @@ contestRouter.post("/:contestId/dsa", async (req, res) => {
 
   let dsaProblem: DsaProblem;
 
-  // ATHERE:
-  // NOTE: Create DSA Problem
   try {
     const result = await createDSAProblems(
       contestId,
@@ -370,55 +371,39 @@ contestRouter.get("/:contestId/leaderboard", async (req, res) => {
     });
   }
 
-  let mcqPoints = 0;
-
-  // TODO:
-  // - [x] Sum all MCQ Points earned by the user
   try {
-    const mcq_submissions = await getMcqSubmissions(userId);
+    const users = await getUsers();
 
-    if (!mcq_submissions) {
-      return;
-    }
+    const arr: Arr[] = [];
+    const data: Data[] = [];
 
-    mcq_submissions.map((submission) => {
-      mcqPoints += submission.pointsEarned;
+    // ATHERE:
+    await Promise.all(
+      users.map(async (user) => {
+        if (user.role === "contestee") {
+          const totalPoints = await getTotalPoints(user.id, contestId);
+
+          const obj = {
+            userId: user.id,
+            name: user.name,
+            totalPoints: totalPoints,
+          };
+
+          arr.push(obj);
+        }
+      }),
+    );
+
+    arr.sort((a, b) => b.totalPoints! - a.totalPoints!);
+
+    arr.map((ele, index) => {
+      data.push({ ...ele, rank: index + 1 });
     });
 
-    // TODO:
-    // - [ ] For each DSA Problem, take the *maximum* points earned across all submissions
-    // VERIFY: We are assuming that the user can make more then one submission for the same dsa problem
-    // Is that possible with our submission route handler right now
-    const dsa_problems = await getDsaProblemsWithContestId(contestId);
-  } catch (error) {}
-
-  try {
-    // VERIFY: Do we want this
-    const contest = await getContestByContestId(contestId);
-
-    // TODO:
     return res.status(200).json({
       success: true,
-      data: [
-        {
-          userId: 2,
-          name: "Simran",
-          totalPoints: 250,
-          rank: 1,
-        },
-        {
-          userId: 3,
-          name: "Anmo",
-          totalPoints: 180,
-          rank: 2,
-        },
-        {
-          userId: 4,
-          name: "Rahul Gujjar",
-          totalPoints: 180,
-          rank: 2,
-        },
-      ],
+      data: data,
+      // data: arr,
       error: null,
     });
   } catch (error) {
