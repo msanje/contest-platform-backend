@@ -121,12 +121,8 @@ problemsRouter.post("/:problemId/submit", async (req, res) => {
   let contestId: string;
   let testCases: TestCase[] | null;
 
-  // NOTE: Getting test cases
   try {
-    // WORKS: We get the test cases are array of objects
     testCases = await getTestCasesWithProblemId(problemId);
-    // NOTE: If problems exists Test Cases have to exist as well.
-    // VERIFY: Check whether we are enforcing this in the problem creation
 
     if (!testCases) {
       return res.status(400).json({
@@ -136,7 +132,7 @@ problemsRouter.post("/:problemId/submit", async (req, res) => {
       });
     }
   } catch (error) {
-    return res.status(404).json({
+    return res.status(400).json({
       success: false,
       data: null,
       error: "INVALID_REQUEST",
@@ -157,7 +153,7 @@ problemsRouter.post("/:problemId/submit", async (req, res) => {
 
     contestId = problem.contestId;
   } catch (error) {
-    return res.status(404).json({
+    return res.status(400).json({
       success: false,
       data: null,
       error: "INVALID_REQUEST",
@@ -320,7 +316,7 @@ problemsRouter.post("/:problemId/submit", async (req, res) => {
           return res.status(201).json(successRespnse);
         }
       } catch (error) {
-        return res.status(404).json({
+        return res.status(400).json({
           success: false,
           data: null,
           error: "INVALID_REQUEST",
@@ -328,7 +324,7 @@ problemsRouter.post("/:problemId/submit", async (req, res) => {
       }
     }
   } catch (error) {
-    return res.status(404).json({
+    return res.status(400).json({
       success: false,
       data: null,
       error: "INVALID_REQUEST",

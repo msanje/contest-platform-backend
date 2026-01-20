@@ -2,6 +2,7 @@ import express from "express";
 import { createUser, getUserByEmail } from "../queries/user";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import { loginSchema, signupSchema } from "../types/zod.types";
 
 const salt = 10;
 const secret = process.env.SECRET;
@@ -11,7 +12,17 @@ const authRouter = express.Router();
 // NO: 1
 authRouter.post("/signup", async (req, res) => {
   const body = req.body;
-  const { name, email, password, role } = body;
+  const parsed = signupSchema.safeParse(body);
+
+  if (!parsed.success) {
+    return res.status(400).json({
+      success: false,
+      data: null,
+      error: "INVALID_REQUEST",
+    });
+  }
+
+  const { name, email, password, role } = parsed.data;
 
   const hash_password = bcrypt.hashSync(password, bcrypt.genSaltSync(salt));
 
@@ -31,7 +42,7 @@ authRouter.post("/signup", async (req, res) => {
     });
   } catch (error: any) {
     if (error.code === "23505") {
-      return res.status(409).json({
+      return res.status(400).json({
         success: false,
         data: null,
         error: "EMAIL_ALREADY_EXISTS",
@@ -48,7 +59,17 @@ authRouter.post("/signup", async (req, res) => {
 // NO: 2
 authRouter.post("/login", async (req, res) => {
   const body = req.body;
-  const { email, password } = body;
+  const parsed = loginSchema.safeParse(body);
+
+  if (!parsed.success) {
+    return res.status(400).json({
+      success: false,
+      data: null,
+      error: "INVALID_REQUEST",
+    });
+  }
+
+  const { email, password } = parsed.data;
 
   let user;
 
