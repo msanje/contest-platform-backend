@@ -10,7 +10,8 @@ export const middleware = (req: any, res: any, next: any) => {
   if (!authHeader) {
     const response = {
       success: false,
-      error: "Unauthorized, token missing or invalid",
+      data: null,
+      error: "UNAUTHORIZED",
     };
 
     res.status(401).send(response);
@@ -27,7 +28,8 @@ export const middleware = (req: any, res: any, next: any) => {
   if (!token) {
     const response = {
       success: false,
-      error: "Unauthorized, token missing or invalid",
+      data: null,
+      error: "UNAUTHORIZED",
     };
 
     return res.status(401).send(response);
